@@ -1,0 +1,85 @@
+type DietaryOption =
+  | "vegetarian" | "pescatarian" | "vegan"
+  | "gluten-free" | "dairy-free" | "nut-allergy"
+  | "other" | "none";
+
+type GuestDietary = {
+  name: string;
+  restrictions: DietaryOption[];
+  otherText: string;
+};
+
+type RsvpPayload = {
+  leaderName: string;
+  attending: "yes" | "no";
+  declineNote?: string;
+  partyNames?: string[];
+  accommodation?: string;
+  offsiteDuration?: string;
+  transport?: string;
+  carpoolCapacity?: string;
+  dietary?: GuestDietary[];
+};
+
+function formatDietary(dietary: GuestDietary[]): string {
+  return dietary
+    .map((g) => {
+      if (g.restrictions.includes("none")) return `${g.name}: no restrictions`;
+      const labels = g.restrictions.map((r) =>
+        r === "other" ? (g.otherText || "other") : r
+      );
+      return `${g.name}: ${labels.join(", ")}`;
+    })
+    .join(" | ");
+}
+
+export async function POST(req: Request) {
+  let payload: RsvpPayload;
+  try {
+    payload = await req.json();
+  } catch {
+    return Response.json({ error: "Invalid request body." }, { status: 400 });
+  }
+
+  const { leaderName, attending } = payload;
+  if (!leaderName || !attending) {
+    return Response.json({ error: "Missing required fields." }, { status: 400 });
+  }
+
+  const webhookUrl = process.env.RSVP_WEBHOOK_URL;
+  if (!webhookUrl) {
+    // No webhook configured yet — log and succeed silently
+    console.log("[RSVP submission]", JSON.stringify(payload, null, 2));
+    return Response.json({ ok: true });
+  }
+
+  const params = new URLSearchParams();
+  params.set("submitted_at", new Date().toISOString());
+  params.set("leader_name", leaderName);
+  params.set("attending", attending);
+
+  if (attending === "no") {
+    params.set("decline_note", payload.declineNote ?? "");
+  } else {
+    params.set("party_names", (payload.partyNames ?? []).join(", "));
+    params.set("party_size", String((payload.partyNames ?? []).length));
+    params.set("accommodation", payload.accommodation ?? "");
+    params.set("offsite_duration", payload.accommodation === "offsite" ? (payload.offsiteDuration ?? "") : "");
+    params.set("transport", payload.transport ?? "");
+    params.set("carpool_capacity", payload.transport === "driving-space" ? (payload.carpoolCapacity ?? "") : "");
+    params.set("dietary_notes", formatDietary(payload.dietary ?? []));
+  }
+
+  try {
+    await fetch(webhookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: params.toString(),
+      redirect: "follow",
+    });
+    return Response.json({ ok: true });
+  } catch (err) {
+    console.error("RSVP webhook error:", err);
+    return Response.json({ error: "Failed to submit." }, { status: 500 });
+  }
+}
