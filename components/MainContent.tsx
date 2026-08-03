@@ -27,7 +27,7 @@ const schedule = [
     day: "Saturday",
     date: "July 31",
     title: "Rest & Recovery",
-    body: "A slower day to relax, explore the property, and spend time together — the onsen, hikes, and a few planned activities. The formal schedule will be posted on the wedding site when we finish planning.",
+    body: "A slower day to relax, explore the property, and spend time together: the onsen, hikes, and a few planned activities. The formal schedule will be posted on the wedding site when we finish planning.",
   },
   {
     day: "Sunday",
@@ -79,13 +79,13 @@ export default function MainContent() {
               fontWeight: 800,
             }}
           >
-            Welcome to Beyul
+            Welcome to our wedding weekend!
           </h1>
           <p
             className="font-body text-base leading-relaxed mb-4"
             style={{ color: OLIVE, opacity: 0.8 }}
           >
-            We are getting married, and we want you there for the whole weekend — not just the ceremony.
+            We are getting married, and we want you there for the whole weekend, not just the ceremony.
           </p>
           <p
             className="font-body text-base leading-relaxed mb-4"
@@ -93,7 +93,7 @@ export default function MainContent() {
           >
             We&apos;re gathering at{" "}
             <strong style={{ opacity: 1 }}>Beyul Retreat in Meredith, Colorado</strong>{" "}
-            for three nights — Thursday, July 29 through Sunday, August 1, 2027. Most everyone
+            for three nights: Thursday, July 29 through Sunday, August 1, 2027. Most everyone
             will be staying together on-site, which is the whole point: a rare chance for the
             people from all the different parts of our lives.
           </p>
@@ -196,10 +196,10 @@ export default function MainContent() {
             className="font-body text-base leading-relaxed mb-10"
             style={{ color: OLIVE, opacity: 0.75 }}
           >
-            Beyul Retreat — 32 acres of Colorado wilderness, our home base for three nights
+            Beyul Retreat: 32 acres of Colorado wilderness, our home base for three nights
             from July 29 to August 1, 2027. Space is genuinely limited and guests book their
             stay directly with the venue. Please respond by{" "}
-            <strong>August 31, 2026</strong> so we can finalize rooming and catering.
+            <strong>October 31, 2026</strong> so we can finalize rooming and catering.
           </p>
           <RsvpForm />
         </div>

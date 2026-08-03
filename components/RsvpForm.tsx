@@ -22,8 +22,9 @@ type GuestDietary = {
 };
 
 type Accommodation = "cabin" | "camping" | "offsite" | null;
-type OffsiteDuration = "multiday" | "weddingday" | null;
+type OffsiteDay = "thursday" | "friday" | "saturday" | "sunday";
 type Transport = "driving-space" | "driving-nospace" | "need-ride" | "unsure" | null;
+type LodgingFlexibility = "firm" | "flexible" | null;
 
 type FormState = {
   leaderName: string;
@@ -31,7 +32,9 @@ type FormState = {
   declineNote: string;
   partyNames: string[];
   accommodation: Accommodation;
-  offsiteDuration: OffsiteDuration;
+  offsiteDays: OffsiteDay[];
+  offsiteFoodPackage: boolean;
+  lodgingFlexibility: LodgingFlexibility;
   transport: Transport;
   carpoolCapacity: string;
   dietary: GuestDietary[];
@@ -64,30 +67,40 @@ const ACCOM_OPTIONS = [
     value: "cabin" as const,
     label: "On-Site Cabin / Lodge Room",
     description:
-      "Private cabin or lodge room on the property for all three nights (Jul 29–Aug 1). Includes daily brunch, breakfast on checkout, and full access to the grounds and the onsen. You'll receive booking details from us when the time comes — please don't contact Beyul directly yet.",
+      "Private cabin or lodge room on the property for all three nights (Thursday–Sunday), with full access to the grounds and the onsen. If you stay on-site, the venue will reach out directly with coordination and booking links. You don't need to contact Beyul yourself.",
+    priceLine: "Lodging: approx. $500/person. Food package: approx. $250/person (see below for what's covered).",
   },
   {
     value: "camping" as const,
     label: "On-Site Camping",
     description:
-      "Pitch a tent or park a camper on the property for all three nights. Includes access to on-site showers and restrooms, plus the same full access to common spaces and the onsen. Includes daily brunch and breakfast on checkout.",
+      "Pitch a tent on the property for all three nights (Thursday–Sunday). No RVs or campers allowed on-site. Includes access to on-site showers and restrooms, plus the same full access to common spaces and the onsen. If you stay on-site, the venue will reach out directly with coordination links. You don't need to contact Beyul yourself.",
+    priceLine: "Lodging: approx. $50/person. Food package: approx. $250/person (see below for what's covered).",
   },
   {
     value: "offsite" as const,
     label: "Off-Site / Day Guest",
     description:
-      "Stay nearby (hotel, Airbnb, or with family/friends) and join us for the wedding events. The closest hotels are in Basalt — a minimum 45-minute drive. You'll be responsible for your own transportation to and from the venue.",
+      "Stay nearby (hotel, Airbnb, or with family/friends) and join us for the wedding events. The closest hotels are in Basalt, a minimum 45-minute drive. Guests staying off-site aren't permitted to drive themselves to and from the property. A shuttle service will run between hotels and the venue instead. If you choose this option, we'll reach out with hotel recommendations and shuttle details.",
+    priceLine: "Lodging: booked and paid for on your own. Food package: optional add-on, see below.",
   },
+];
+
+const OFFSITE_DAYS: { value: OffsiteDay; label: string }[] = [
+  { value: "thursday", label: "Thursday, July 29 (Arrival Day / Welcome Dinner)" },
+  { value: "friday",   label: "Friday, July 30 (The Wedding)" },
+  { value: "saturday", label: "Saturday, July 31 (Rest & Recovery)" },
+  { value: "sunday",   label: "Sunday, August 1 (Departure)" },
 ];
 
 const TRANSPORT_OPTIONS = [
   {
     value: "driving-space" as const,
-    label: "Driving — I have room for passengers from Denver",
+    label: "Driving: I have room for passengers from Denver",
   },
   {
     value: "driving-nospace" as const,
-    label: "Driving — no room for extra passengers",
+    label: "Driving: no room for extra passengers",
   },
   {
     value: "need-ride" as const,
@@ -317,7 +330,7 @@ function StepDecline({
           We&apos;ll miss you.
         </h2>
         <p className="font-body text-sm leading-relaxed" style={{ color: OLIVE, opacity: 0.7 }}>
-          Completely understood — thank you for letting us know.
+          Completely understood. Thank you for letting us know.
         </p>
       </div>
 
@@ -444,7 +457,8 @@ function StepAccom({
 }) {
   const valid =
     state.accommodation !== null &&
-    (state.accommodation !== "offsite" || state.offsiteDuration !== null);
+    (state.accommodation !== "offsite" || state.offsiteDays.length > 0) &&
+    state.lodgingFlexibility !== null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -459,7 +473,7 @@ function StepAccom({
           Choose your stay
         </h2>
         <p className="font-body text-sm leading-relaxed" style={{ color: OLIVE, opacity: 0.65 }}>
-          Beyul has limited on-site lodging. Pricing is paid directly to the venue, separate from anything on this site.
+          Beyul has limited on-site lodging. Pricing below is approximate and paid directly to the venue, separate from anything on this site.
         </p>
       </div>
 
@@ -468,7 +482,7 @@ function StepAccom({
           <OptionCard
             key={opt.value}
             selected={state.accommodation === opt.value}
-            onClick={() => update({ accommodation: opt.value, offsiteDuration: null })}
+            onClick={() => update({ accommodation: opt.value, offsiteDays: [] })}
           >
             <p
               className="font-heading text-sm font-semibold mb-1"
@@ -476,32 +490,90 @@ function StepAccom({
             >
               {opt.label}
             </p>
-            <p className="font-body text-xs leading-relaxed" style={{ color: OLIVE, opacity: 0.75 }}>
+            <p className="font-body text-xs leading-relaxed mb-2" style={{ color: OLIVE, opacity: 0.75 }}>
               {opt.description}
+            </p>
+            <p className="font-body text-xs font-semibold leading-relaxed" style={{ color: BURGUNDY, opacity: 0.85 }}>
+              {opt.priceLine}
             </p>
           </OptionCard>
         ))}
       </div>
 
+      {(state.accommodation === "cabin" || state.accommodation === "camping") && (
+        <div
+          className="rounded-xl p-4"
+          style={{ border: "1px solid rgba(89,30,42,0.2)", backgroundColor: "rgba(89,30,42,0.04)" }}
+        >
+          <p
+            className="font-heading text-sm font-semibold mb-1"
+            style={{ color: BURGUNDY }}
+          >
+            Food package included
+          </p>
+          <p className="font-body text-xs leading-relaxed" style={{ color: OLIVE, opacity: 0.75 }}>
+            Covers Friday breakfast and lunch, Saturday breakfast, lunch, and dinner, and Sunday breakfast. Babies under 2 eat free, and kids ages 3-9 are half off the food package portion. Anyone with their own bed or sleeping space is counted as a full person for lodging pricing.
+          </p>
+        </div>
+      )}
+
       {state.accommodation === "offsite" && (
         <div>
-          <FormLabel>How long will you be in the area?</FormLabel>
+          <FormLabel>Which days will you be in the area? (select all that apply)</FormLabel>
           <div className="flex flex-col gap-2 mt-2">
-            {[
-              { value: "multiday" as const,    label: "Staying nearby for multiple days" },
-              { value: "weddingday" as const,  label: "Coming just for the wedding day" },
-            ].map((opt) => (
+            {OFFSITE_DAYS.map((opt) => (
               <OptionCard
                 key={opt.value}
-                selected={state.offsiteDuration === opt.value}
-                onClick={() => update({ offsiteDuration: opt.value })}
+                selected={state.offsiteDays.includes(opt.value)}
+                onClick={() =>
+                  update({
+                    offsiteDays: state.offsiteDays.includes(opt.value)
+                      ? state.offsiteDays.filter((d) => d !== opt.value)
+                      : [...state.offsiteDays, opt.value],
+                  })
+                }
               >
                 <span className="font-body text-sm" style={{ color: OLIVE }}>{opt.label}</span>
               </OptionCard>
             ))}
           </div>
+
+          <div className="mt-3">
+            <OptionCard
+              selected={state.offsiteFoodPackage}
+              onClick={() => update({ offsiteFoodPackage: !state.offsiteFoodPackage })}
+            >
+              <p
+                className="font-heading text-sm font-semibold mb-1"
+                style={{ color: BURGUNDY }}
+              >
+                Add the food package: $250 per person
+              </p>
+              <p className="font-body text-xs leading-relaxed" style={{ color: OLIVE, opacity: 0.75 }}>
+                Covers Friday breakfast and lunch, Saturday breakfast, lunch, and dinner, and Sunday breakfast. Babies under 2 eat free, and kids ages 3-9 are half off. Want to join us for any group meal? You'll need to add this. Individual meals aren't available on their own.
+              </p>
+            </OptionCard>
+          </div>
         </div>
       )}
+
+      <div>
+        <FormLabel>Are you firm on your lodging choice, or flexible?</FormLabel>
+        <div className="flex flex-col gap-2 mt-2">
+          {[
+            { value: "firm" as const,     label: "I'm firm with my lodging choice" },
+            { value: "flexible" as const, label: "I'm flexible and will stay at a nearby hotel if there are any issues with space" },
+          ].map((opt) => (
+            <OptionCard
+              key={opt.value}
+              selected={state.lodgingFlexibility === opt.value}
+              onClick={() => update({ lodgingFlexibility: opt.value })}
+            >
+              <span className="font-body text-sm" style={{ color: OLIVE }}>{opt.label}</span>
+            </OptionCard>
+          ))}
+        </div>
+      </div>
 
       <NextButton onClick={onNext} disabled={!valid} />
     </div>
@@ -536,7 +608,7 @@ function StepTransport({
           Getting there
         </h2>
         <p className="font-body text-sm leading-relaxed" style={{ color: OLIVE, opacity: 0.65 }}>
-          Beyul is remote — Denver Airport is about a 4-hour drive. We&apos;re working to set up carpools so no one has to rent a car they won&apos;t need all weekend.
+          Beyul is remote. Denver Airport is about a 4-hour drive. We&apos;re working to set up carpools so no one has to rent a car they won&apos;t need all weekend.
         </p>
       </div>
 
@@ -721,15 +793,15 @@ function accomLabel(a: Accommodation): string {
   if (a === "cabin")   return "On-site cabin / lodge room";
   if (a === "camping") return "On-site camping";
   if (a === "offsite") return "Off-site / day guest";
-  return "—";
+  return "N/A";
 }
 
 function transportLabel(t: Transport): string {
-  if (t === "driving-space")  return "Driving — have room for passengers";
-  if (t === "driving-nospace") return "Driving — no room for extra passengers";
+  if (t === "driving-space")  return "Driving: have room for passengers";
+  if (t === "driving-nospace") return "Driving: no room for extra passengers";
   if (t === "need-ride")       return "Would like a ride from Denver";
   if (t === "unsure")          return "Not sure yet";
-  return "—";
+  return "N/A";
 }
 
 function dietaryLabel(g: GuestDietary): string {
@@ -798,16 +870,26 @@ function StepReview({
         <ReviewRow label="Accommodation" value={accomLabel(state.accommodation)} />
         {state.accommodation === "offsite" && (
           <ReviewRow
-            label="Duration"
-            value={state.offsiteDuration === "multiday" ? "Staying nearby multiple days" : "Wedding day only"}
+            label="Days in the area"
+            value={OFFSITE_DAYS.filter((d) => state.offsiteDays.includes(d.value)).map((d) => d.label).join(", ")}
           />
         )}
+        {state.accommodation === "offsite" && (
+          <ReviewRow
+            label="Food package"
+            value={state.offsiteFoodPackage ? "Added ($250/person)" : "Not added"}
+          />
+        )}
+        <ReviewRow
+          label="Lodging flexibility"
+          value={state.lodgingFlexibility === "firm" ? "Firm on choice" : "Flexible, will move to a hotel if needed"}
+        />
         <ReviewRow label="Transportation" value={transportLabel(state.transport)} />
         {state.transport === "driving-space" && (
           <ReviewRow label="Carpool capacity" value={`${state.carpoolCapacity} passenger(s)`} />
         )}
         {state.dietary.map((g) => (
-          <ReviewRow key={g.name} label={`${g.name} — dietary`} value={dietaryLabel(g)} />
+          <ReviewRow key={g.name} label={`${g.name}: dietary`} value={dietaryLabel(g)} />
         ))}
       </div>
 
@@ -871,7 +953,9 @@ const INITIAL_STATE: FormState = {
   declineNote: "",
   partyNames: [""],
   accommodation: null,
-  offsiteDuration: null,
+  offsiteDays: [],
+  offsiteFoodPackage: false,
+  lodgingFlexibility: null,
   transport: null,
   carpoolCapacity: "",
   dietary: [],
@@ -898,7 +982,7 @@ export default function RsvpForm() {
       if (!res.ok) throw new Error("Submission failed");
       setStep(payload.attending === "yes" ? "thankyou" : "declined");
     } catch {
-      setError("Something went wrong — please try again.");
+      setError("Something went wrong. Please try again.");
     } finally {
       setSubmitting(false);
     }
