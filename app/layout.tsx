@@ -28,7 +28,7 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "RSVP — Etienne & Lucia",
+  title: "RSVP: Etienne & Lucia",
   description: "RSVP for our wedding weekend at Beyul Retreat, July 29 – August 1, 2027.",
   icons: {
     icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💌</text></svg>",

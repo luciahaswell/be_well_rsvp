@@ -15,7 +15,9 @@ type RsvpPayload = {
   declineNote?: string;
   partyNames?: string[];
   accommodation?: string;
-  offsiteDuration?: string;
+  offsiteDays?: string[];
+  offsiteFoodPackage?: boolean;
+  lodgingFlexibility?: string;
   transport?: string;
   carpoolCapacity?: string;
   dietary?: GuestDietary[];
@@ -48,7 +50,7 @@ export async function POST(req: Request) {
 
   const webhookUrl = process.env.RSVP_WEBHOOK_URL;
   if (!webhookUrl) {
-    // No webhook configured yet — log and succeed silently
+    // No webhook configured yet, log and succeed silently
     console.log("[RSVP submission]", JSON.stringify(payload, null, 2));
     return Response.json({ ok: true });
   }
@@ -64,7 +66,9 @@ export async function POST(req: Request) {
     params.set("party_names", (payload.partyNames ?? []).join(", "));
     params.set("party_size", String((payload.partyNames ?? []).length));
     params.set("accommodation", payload.accommodation ?? "");
-    params.set("offsite_duration", payload.accommodation === "offsite" ? (payload.offsiteDuration ?? "") : "");
+    params.set("offsite_days", payload.accommodation === "offsite" ? (payload.offsiteDays ?? []).join(", ") : "");
+    params.set("offsite_food_package", payload.accommodation === "offsite" ? String(payload.offsiteFoodPackage ?? false) : "");
+    params.set("lodging_flexibility", payload.lodgingFlexibility ?? "");
     params.set("transport", payload.transport ?? "");
     params.set("carpool_capacity", payload.transport === "driving-space" ? (payload.carpoolCapacity ?? "") : "");
     params.set("dietary_notes", formatDietary(payload.dietary ?? []));
