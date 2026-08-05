@@ -198,8 +198,8 @@ export default function MainContent() {
           >
             Beyul Retreat: 32 acres of Colorado wilderness, our home base for three nights
             from July 29 to August 1, 2027. It&apos;s remote — plan on a few hours&apos; drive
-            from Denver — but we&apos;re organizing carpools and shuttles, so you won&apos;t
-            need to rent a car for the weekend. Space is genuinely limited and guests book their
+            from Denver — but we&apos;re organizing carpools, so you won&apos;t need to rent
+            a car for the weekend. Space is genuinely limited and guests book their
             stay directly with the venue. The venue will reach out to you when it&apos;s time
             to book — no need to reach out to them. Please respond by{" "}
             <strong>October 31, 2026</strong> so we can finalize rooming and catering.
