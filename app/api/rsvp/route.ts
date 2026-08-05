@@ -27,16 +27,12 @@ type RsvpPayload = {
   dietary?: GuestDietary[];
 };
 
-function formatDietary(dietary: GuestDietary[]): string {
-  return dietary
-    .map((g) => {
-      if (g.restrictions.includes("none")) return `${g.name}: no restrictions`;
-      const labels = g.restrictions.map((r) =>
-        r === "other" ? (g.otherText || "other") : r
-      );
-      return `${g.name}: ${labels.join(", ")}`;
-    })
-    .join(" | ");
+function formatDietary(g: GuestDietary | undefined): string {
+  if (!g) return "";
+  if (g.restrictions.includes("none")) return "no restrictions";
+  return g.restrictions
+    .map((r) => (r === "other" ? (g.otherText || "other") : r))
+    .join(", ");
 }
 
 export async function POST(req: Request) {
@@ -60,45 +56,59 @@ export async function POST(req: Request) {
     return Response.json({ ok: true });
   }
 
-  const attendingMembers = validMembers.filter((m) => m.attending);
-  const notAttendingMembers = validMembers.filter((m) => !m.attending);
-  const contact = validMembers[0];
+  const submittedAt = new Date().toISOString();
+  const partyNames = validMembers
+    .map((m) => `${m.firstName} ${m.lastName}`.trim())
+    .join(", ");
 
-  const params = new URLSearchParams();
-  params.set("submitted_at", new Date().toISOString());
-  params.set("leader_first_name", contact.firstName);
-  params.set("leader_last_name", contact.lastName);
-  params.set("leader_name", `${contact.firstName} ${contact.lastName}`.trim());
-  params.set("attending", attendingMembers.length > 0 ? "yes" : "no");
+  // One webhook call per party member, so each guest lands as their own
+  // row with their own attending status instead of being collapsed into
+  // a single grouped submission.
+  const rows = validMembers.map((member) => {
+    const fullName = `${member.firstName} ${member.lastName}`.trim();
+    const params = new URLSearchParams();
+    params.set("submitted_at", submittedAt);
+    params.set("leader_first_name", member.firstName);
+    params.set("leader_last_name", member.lastName);
+    params.set("leader_name", fullName);
+    params.set("attending", member.attending ? "yes" : "no");
+    params.set("party_names", partyNames);
+    params.set("party_size", String(validMembers.length));
 
-  if (attendingMembers.length === 0) {
-    params.set("decline_note", payload.declineNote ?? "");
-  } else {
-    params.set(
-      "party_names",
-      attendingMembers.map((m) => `${m.firstName} ${m.lastName}`.trim()).join(", ")
-    );
-    params.set("party_size", String(attendingMembers.length));
-    params.set(
-      "party_not_attending",
-      notAttendingMembers.map((m) => `${m.firstName} ${m.lastName}`.trim()).join(", ")
-    );
-    params.set("accommodation", payload.accommodation ?? "");
-    params.set("offsite_days", payload.accommodation === "offsite" ? (payload.offsiteDays ?? []).join(", ") : "");
-    params.set("offsite_food_package", payload.accommodation === "offsite" ? String(payload.offsiteFoodPackage ?? false) : "");
-    params.set("lodging_flexibility", payload.lodgingFlexibility ?? "");
-    params.set("transport", payload.transport ?? "");
-    params.set("carpool_capacity", payload.transport === "driving-space" ? (payload.carpoolCapacity ?? "") : "");
-    params.set("dietary_notes", formatDietary(payload.dietary ?? []));
-  }
+    if (member.attending) {
+      params.set("accommodation", payload.accommodation ?? "");
+      params.set("offsite_days", payload.accommodation === "offsite" ? (payload.offsiteDays ?? []).join(", ") : "");
+      params.set("offsite_food_package", payload.accommodation === "offsite" ? String(payload.offsiteFoodPackage ?? false) : "");
+      params.set("lodging_flexibility", payload.lodgingFlexibility ?? "");
+      params.set("transport", payload.transport ?? "");
+      params.set("carpool_capacity", payload.transport === "driving-space" ? (payload.carpoolCapacity ?? "") : "");
+      params.set("dietary_notes", formatDietary((payload.dietary ?? []).find((g) => g.name === fullName)));
+      params.set("decline_note", "");
+    } else {
+      params.set("accommodation", "");
+      params.set("offsite_days", "");
+      params.set("offsite_food_package", "");
+      params.set("lodging_flexibility", "");
+      params.set("transport", "");
+      params.set("carpool_capacity", "");
+      params.set("dietary_notes", "");
+      params.set("decline_note", payload.declineNote ?? "");
+    }
+
+    return params;
+  });
 
   try {
-    await fetch(webhookUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: params.toString(),
-      redirect: "follow",
-    });
+    await Promise.all(
+      rows.map((params) =>
+        fetch(webhookUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: params.toString(),
+          redirect: "follow",
+        })
+      )
+    );
     return Response.json({ ok: true });
   } catch (err) {
     console.error("RSVP webhook error:", err);
