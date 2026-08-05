@@ -101,9 +101,9 @@ export default function MainContent() {
             className="font-body text-base leading-relaxed"
             style={{ color: OLIVE, opacity: 0.75 }}
           >
-            Family, childhood friends, college friends, Denver friends, friends from all walks
-            of life. We get to actually spend time together all weekend, not just clink glasses
-            for one night and go home.
+            Family, childhood friends, college friends, Denver friends — people from every part
+            of our lives. Having everyone together for the whole weekend means real time to
+            catch up.
           </p>
         </div>
       </section>
@@ -197,7 +197,9 @@ export default function MainContent() {
             style={{ color: OLIVE, opacity: 0.75 }}
           >
             Beyul Retreat: 32 acres of Colorado wilderness, our home base for three nights
-            from July 29 to August 1, 2027. Space is genuinely limited and guests book their
+            from July 29 to August 1, 2027. It&apos;s remote — plan on a few hours&apos; drive
+            from Denver — but we&apos;re organizing carpools and shuttles, so you won&apos;t
+            need to rent a car for the weekend. Space is genuinely limited and guests book their
             stay directly with the venue. The venue will reach out to you when it&apos;s time
             to book — no need to reach out to them. Please respond by{" "}
             <strong>October 31, 2026</strong> so we can finalize rooming and catering.

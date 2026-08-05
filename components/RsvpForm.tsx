@@ -45,7 +45,7 @@ type FormState = {
 };
 
 type Step =
-  | "start"
+  | "party"
   | "accom"
   | "transport"
   | "dietary"
@@ -115,39 +115,93 @@ const TRANSPORT_OPTIONS = [
   },
 ];
 
-// ── Step indicator ────────────────────────────────────────────────────────────
+// ── Tabs ─────────────────────────────────────────────────────────────────────
 
-const YES_STEPS: { id: Step; label: string }[] = [
+const TABS: { id: Step; label: string }[] = [
+  { id: "party",     label: "Party" },
   { id: "accom",     label: "Stay" },
   { id: "transport", label: "Getting There" },
   { id: "dietary",   label: "Dietary" },
   { id: "review",    label: "Review" },
 ];
 
-function StepIndicator({ current }: { current: Step }) {
-  const idx = YES_STEPS.findIndex((s) => s.id === current);
-  if (idx === -1) return null;
+function nextTab(current: Step): Step {
+  const idx = TABS.findIndex((t) => t.id === current);
+  return TABS[Math.min(idx + 1, TABS.length - 1)].id;
+}
+
+function TabBar({
+  current,
+  onSelect,
+  incomplete,
+}: {
+  current: Step;
+  onSelect: (id: Step) => void;
+  incomplete: Set<Step>;
+}) {
   return (
-    <div className="flex items-center gap-1 justify-center mb-8">
-      {YES_STEPS.map((s, i) => (
-        <div key={s.id} className="flex items-center gap-1">
-          <div
-            className="w-2 h-2 rounded-full transition-all"
+    <div
+      className="flex gap-1 mb-8 overflow-x-auto"
+      style={{ borderBottom: "1px solid rgba(89,30,42,0.15)" }}
+    >
+      {TABS.map((t) => {
+        const active = t.id === current;
+        return (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => onSelect(t.id)}
+            className="relative flex-shrink-0 px-3 py-2.5 font-syne text-[11px] tracking-[0.14em] uppercase whitespace-nowrap transition-colors"
             style={{
-              backgroundColor: i <= idx ? BURGUNDY : "rgba(89,30,42,0.25)",
-              transform: i === idx ? "scale(1.35)" : "scale(1)",
+              color: active ? BURGUNDY : "rgba(70,71,25,0.55)",
+              borderBottom: active ? `2px solid ${BURGUNDY}` : "2px solid transparent",
             }}
-          />
-          {i < YES_STEPS.length - 1 && (
-            <div
-              className="w-4 h-px"
-              style={{ backgroundColor: i < idx ? BURGUNDY : "rgba(89,30,42,0.2)" }}
-            />
-          )}
-        </div>
-      ))}
+          >
+            {t.label}
+            {incomplete.has(t.id) && (
+              <span
+                className="absolute top-1.5 right-0.5 w-1.5 h-1.5 rounded-full"
+                style={{ backgroundColor: GOLD }}
+              />
+            )}
+          </button>
+        );
+      })}
     </div>
   );
+}
+
+// ── Shared validity checks ──────────────────────────────────────────────────
+
+function isPartyValid(state: FormState): boolean {
+  return (
+    state.partyMembers.length > 0 &&
+    state.partyMembers.every((m) => m.firstName.trim() !== "" && m.lastName.trim() !== "")
+  );
+}
+
+function isAccomValid(state: FormState): boolean {
+  return (
+    state.accommodation !== null &&
+    (state.accommodation !== "offsite" || state.offsiteDays.length > 0) &&
+    state.lodgingFlexibility !== null
+  );
+}
+
+function isTransportValid(state: FormState): boolean {
+  return (
+    state.transport !== null &&
+    (state.transport !== "driving-space" || state.carpoolCapacity.trim() !== "")
+  );
+}
+
+function isDietaryValid(state: FormState): boolean {
+  const attendingMembers = state.partyMembers.filter((m) => m.attending);
+  return attendingMembers.every((m) => {
+    const name = `${m.firstName} ${m.lastName}`.trim();
+    const guest = state.dietary.find((d) => d.name === name);
+    return !!guest && guest.restrictions.length > 0;
+  });
 }
 
 // ── Shared UI pieces ──────────────────────────────────────────────────────────
@@ -254,7 +308,7 @@ function OptionCard({
 
 // ── Steps ────────────────────────────────────────────────────────────────────
 
-function StepStart({
+function StepParty({
   state,
   update,
   onContinue,
@@ -277,10 +331,6 @@ function StepStart({
   const removeGuest = (idx: number) => {
     update({ partyMembers: state.partyMembers.filter((_, i) => i !== idx) });
   };
-
-  const allFilled = state.partyMembers.every(
-    (m) => m.firstName.trim() !== "" && m.lastName.trim() !== ""
-  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -368,7 +418,7 @@ function StepStart({
         Add another guest
       </button>
 
-      <NextButton onClick={onContinue} disabled={!allFilled} />
+      <NextButton onClick={onContinue} disabled={!isPartyValid(state)} />
     </div>
   );
 }
@@ -431,23 +481,13 @@ function StepAccom({
   state,
   update,
   onNext,
-  onBack,
 }: {
   state: FormState;
   update: (patch: Partial<FormState>) => void;
   onNext: () => void;
-  onBack: () => void;
 }) {
-  const valid =
-    state.accommodation !== null &&
-    (state.accommodation !== "offsite" || state.offsiteDays.length > 0) &&
-    state.lodgingFlexibility !== null;
-
   return (
     <div className="flex flex-col gap-6">
-      <BackButton onClick={onBack} />
-      <StepIndicator current="accom" />
-
       <div>
         <h2
           className="font-heading mb-1"
@@ -558,7 +598,7 @@ function StepAccom({
         </div>
       </div>
 
-      <NextButton onClick={onNext} disabled={!valid} />
+      <NextButton onClick={onNext} disabled={!isAccomValid(state)} />
     </div>
   );
 }
@@ -567,22 +607,13 @@ function StepTransport({
   state,
   update,
   onNext,
-  onBack,
 }: {
   state: FormState;
   update: (patch: Partial<FormState>) => void;
   onNext: () => void;
-  onBack: () => void;
 }) {
-  const valid =
-    state.transport !== null &&
-    (state.transport !== "driving-space" || state.carpoolCapacity.trim() !== "");
-
   return (
     <div className="flex flex-col gap-6">
-      <BackButton onClick={onBack} />
-      <StepIndicator current="transport" />
-
       <div>
         <h2
           className="font-heading mb-1"
@@ -619,7 +650,7 @@ function StepTransport({
         />
       )}
 
-      <NextButton onClick={onNext} disabled={!valid} />
+      <NextButton onClick={onNext} disabled={!isTransportValid(state)} />
     </div>
   );
 }
@@ -720,12 +751,10 @@ function StepDietary({
   state,
   update,
   onNext,
-  onBack,
 }: {
   state: FormState;
   update: (patch: Partial<FormState>) => void;
   onNext: () => void;
-  onBack: () => void;
 }) {
   const attendingMembers = state.partyMembers.filter((m) => m.attending);
 
@@ -741,13 +770,8 @@ function StepDietary({
     update({ dietary: next });
   };
 
-  const allAnswered = syncedDietary.every((g) => g.restrictions.length > 0);
-
   return (
     <div className="flex flex-col gap-6">
-      <BackButton onClick={onBack} />
-      <StepIndicator current="dietary" />
-
       <div>
         <h2
           className="font-heading mb-1"
@@ -770,7 +794,7 @@ function StepDietary({
         ))}
       </div>
 
-      <NextButton onClick={onNext} disabled={!allAnswered} />
+      <NextButton onClick={onNext} disabled={!isDietaryValid(state)} />
     </div>
   );
 }
@@ -820,20 +844,21 @@ function ReviewRow({ label, value }: { label: string; value: string }) {
 
 function StepReview({
   state,
-  onBack,
   onSubmit,
   submitting,
+  canSubmit,
+  missingTabs,
+  onSelectTab,
 }: {
   state: FormState;
-  onBack: () => void;
   onSubmit: () => void;
   submitting: boolean;
+  canSubmit: boolean;
+  missingTabs: { id: Step; label: string }[];
+  onSelectTab: (id: Step) => void;
 }) {
   return (
     <div className="flex flex-col gap-6">
-      <BackButton onClick={onBack} />
-      <StepIndicator current="review" />
-
       <h2
         className="font-heading"
         style={{ color: BURGUNDY, fontSize: "clamp(1.4rem,5vw,1.9rem)", fontWeight: 700 }}
@@ -892,7 +917,26 @@ function StepReview({
         ))}
       </div>
 
-      <NextButton onClick={onSubmit} disabled={submitting}>
+      {missingTabs.length > 0 && (
+        <p className="font-body text-xs text-center" style={{ color: BURGUNDY, opacity: 0.75 }}>
+          Please finish:{" "}
+          {missingTabs.map((t, i) => (
+            <span key={t.id}>
+              <button
+                type="button"
+                onClick={() => onSelectTab(t.id)}
+                className="underline underline-offset-2"
+                style={{ color: BURGUNDY }}
+              >
+                {t.label}
+              </button>
+              {i < missingTabs.length - 1 ? ", " : ""}
+            </span>
+          ))}
+        </p>
+      )}
+
+      <NextButton onClick={onSubmit} disabled={submitting || !canSubmit}>
         {submitting ? "Submitting..." : "Submit RSVP"}
       </NextButton>
     </div>
@@ -964,7 +1008,7 @@ const INITIAL_STATE: FormState = {
 };
 
 export default function RsvpForm() {
-  const [step, setStep] = useState<Step>("start");
+  const [step, setStep] = useState<Step>("party");
   const [state, setState] = useState<FormState>(INITIAL_STATE);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -991,10 +1035,32 @@ export default function RsvpForm() {
     }
   };
 
-  const handleStartContinue = () => {
-    const anyAttending = state.partyMembers.some((m) => m.attending);
+  const anyAttending = state.partyMembers.some((m) => m.attending);
+
+  const handlePartyContinue = () => {
     setStep(anyAttending ? "accom" : "decline");
   };
+
+  const partyValid = isPartyValid(state);
+  const accomValid = isAccomValid(state);
+  const transportValid = isTransportValid(state);
+  const dietaryValid = isDietaryValid(state);
+
+  const incompleteTabs = new Set<Step>();
+  if (!partyValid) incompleteTabs.add("party");
+  if (anyAttending) {
+    if (!accomValid) incompleteTabs.add("accom");
+    if (!transportValid) incompleteTabs.add("transport");
+    if (!dietaryValid) incompleteTabs.add("dietary");
+  }
+
+  const canSubmit = anyAttending
+    ? partyValid && accomValid && transportValid && dietaryValid
+    : partyValid;
+
+  const missingTabs = TABS.filter((t) => incompleteTabs.has(t.id));
+
+  const isTabStep = step !== "decline" && step !== "thankyou" && step !== "declined";
 
   return (
     <div className="w-full max-w-md mx-auto">
@@ -1007,11 +1073,15 @@ export default function RsvpForm() {
         </div>
       )}
 
-      {step === "start" && (
-        <StepStart
+      {isTabStep && (
+        <TabBar current={step} onSelect={setStep} incomplete={incompleteTabs} />
+      )}
+
+      {step === "party" && (
+        <StepParty
           state={state}
           update={update}
-          onContinue={handleStartContinue}
+          onContinue={handlePartyContinue}
         />
       )}
 
@@ -1019,7 +1089,7 @@ export default function RsvpForm() {
         <StepDecline
           state={state}
           update={update}
-          onBack={() => setStep("start")}
+          onBack={() => setStep("party")}
           onSubmit={() => submit(state)}
           submitting={submitting}
         />
@@ -1029,8 +1099,7 @@ export default function RsvpForm() {
         <StepAccom
           state={state}
           update={update}
-          onNext={() => setStep("transport")}
-          onBack={() => setStep("start")}
+          onNext={() => setStep(nextTab("accom"))}
         />
       )}
 
@@ -1038,8 +1107,7 @@ export default function RsvpForm() {
         <StepTransport
           state={state}
           update={update}
-          onNext={() => setStep("dietary")}
-          onBack={() => setStep("accom")}
+          onNext={() => setStep(nextTab("transport"))}
         />
       )}
 
@@ -1047,17 +1115,18 @@ export default function RsvpForm() {
         <StepDietary
           state={state}
           update={update}
-          onNext={() => setStep("review")}
-          onBack={() => setStep("transport")}
+          onNext={() => setStep(nextTab("dietary"))}
         />
       )}
 
       {step === "review" && (
         <StepReview
           state={state}
-          onBack={() => setStep("dietary")}
           onSubmit={() => submit(state)}
           submitting={submitting}
+          canSubmit={canSubmit}
+          missingTabs={missingTabs}
+          onSelectTab={setStep}
         />
       )}
 
