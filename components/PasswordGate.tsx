@@ -39,7 +39,7 @@ export default function PasswordGate({ onUnlock }: { onUnlock: () => void }) {
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <p
-            className="font-syne text-[10px] tracking-[0.25em] uppercase"
+            className="font-syne text-[11px] tracking-[0.25em] uppercase"
             style={{ color: MAUVE, opacity: 0.5 }}
           >
             Enter password to continue
@@ -67,7 +67,7 @@ export default function PasswordGate({ onUnlock }: { onUnlock: () => void }) {
 
           <button
             type="submit"
-            className="font-syne text-xs tracking-[0.2em] uppercase py-4 mt-2 transition-opacity hover:opacity-80"
+            className="font-syne text-[13px] tracking-[0.2em] uppercase py-4 mt-2 transition-opacity hover:opacity-80"
             style={{ backgroundColor: GOLD, color: OLIVE }}
           >
             Enter

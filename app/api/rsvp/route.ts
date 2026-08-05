@@ -9,11 +9,15 @@ type GuestDietary = {
   otherText: string;
 };
 
+type PartyMember = {
+  firstName: string;
+  lastName: string;
+  attending: boolean;
+};
+
 type RsvpPayload = {
-  leaderName: string;
-  attending: "yes" | "no";
   declineNote?: string;
-  partyNames?: string[];
+  partyMembers: PartyMember[];
   accommodation?: string;
   offsiteDays?: string[];
   offsiteFoodPackage?: boolean;
@@ -43,8 +47,9 @@ export async function POST(req: Request) {
     return Response.json({ error: "Invalid request body." }, { status: 400 });
   }
 
-  const { leaderName, attending } = payload;
-  if (!leaderName || !attending) {
+  const partyMembers = payload.partyMembers ?? [];
+  const validMembers = partyMembers.filter((m) => m.firstName && m.lastName);
+  if (validMembers.length === 0) {
     return Response.json({ error: "Missing required fields." }, { status: 400 });
   }
 
@@ -55,16 +60,29 @@ export async function POST(req: Request) {
     return Response.json({ ok: true });
   }
 
+  const attendingMembers = validMembers.filter((m) => m.attending);
+  const notAttendingMembers = validMembers.filter((m) => !m.attending);
+  const contact = validMembers[0];
+
   const params = new URLSearchParams();
   params.set("submitted_at", new Date().toISOString());
-  params.set("leader_name", leaderName);
-  params.set("attending", attending);
+  params.set("leader_first_name", contact.firstName);
+  params.set("leader_last_name", contact.lastName);
+  params.set("leader_name", `${contact.firstName} ${contact.lastName}`.trim());
+  params.set("attending", attendingMembers.length > 0 ? "yes" : "no");
 
-  if (attending === "no") {
+  if (attendingMembers.length === 0) {
     params.set("decline_note", payload.declineNote ?? "");
   } else {
-    params.set("party_names", (payload.partyNames ?? []).join(", "));
-    params.set("party_size", String((payload.partyNames ?? []).length));
+    params.set(
+      "party_names",
+      attendingMembers.map((m) => `${m.firstName} ${m.lastName}`.trim()).join(", ")
+    );
+    params.set("party_size", String(attendingMembers.length));
+    params.set(
+      "party_not_attending",
+      notAttendingMembers.map((m) => `${m.firstName} ${m.lastName}`.trim()).join(", ")
+    );
     params.set("accommodation", payload.accommodation ?? "");
     params.set("offsite_days", payload.accommodation === "offsite" ? (payload.offsiteDays ?? []).join(", ") : "");
     params.set("offsite_food_package", payload.accommodation === "offsite" ? String(payload.offsiteFoodPackage ?? false) : "");

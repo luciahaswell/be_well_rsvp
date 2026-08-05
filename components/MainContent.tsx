@@ -66,7 +66,7 @@ export default function MainContent() {
           </svg>
 
           <p
-            className="font-syne text-xs tracking-[0.3em] uppercase mb-5"
+            className="font-syne text-[13px] tracking-[0.3em] uppercase mb-5"
             style={{ color: OLIVE, opacity: 0.55 }}
           >
             Welcome
@@ -125,7 +125,7 @@ export default function MainContent() {
       >
         <div className="max-w-2xl mx-auto">
           <p
-            className="font-syne text-xs tracking-[0.3em] uppercase mb-8"
+            className="font-syne text-[13px] tracking-[0.3em] uppercase mb-8"
             style={{ color: GOLD, opacity: 0.85 }}
           >
             The shape of the weekend
@@ -143,7 +143,7 @@ export default function MainContent() {
               >
                 <div className="flex items-baseline gap-3 mb-2">
                   <span
-                    className="font-syne text-[10px] tracking-[0.25em] uppercase flex-shrink-0"
+                    className="font-syne text-[11px] tracking-[0.25em] uppercase flex-shrink-0"
                     style={{ color: GOLD, opacity: 0.8 }}
                   >
                     {item.day}, {item.date}
@@ -181,7 +181,7 @@ export default function MainContent() {
       >
         <div className="max-w-md mx-auto">
           <p
-            className="font-syne text-xs tracking-[0.3em] uppercase mb-5"
+            className="font-syne text-[13px] tracking-[0.3em] uppercase mb-5"
             style={{ color: BURGUNDY, opacity: 0.7 }}
           >
             RSVP
@@ -198,7 +198,8 @@ export default function MainContent() {
           >
             Beyul Retreat: 32 acres of Colorado wilderness, our home base for three nights
             from July 29 to August 1, 2027. Space is genuinely limited and guests book their
-            stay directly with the venue. Please respond by{" "}
+            stay directly with the venue. The venue will reach out to you when it&apos;s time
+            to book — no need to reach out to them. Please respond by{" "}
             <strong>October 31, 2026</strong> so we can finalize rooming and catering.
           </p>
           <RsvpForm />
@@ -249,7 +250,7 @@ export default function MainContent() {
             Etienne &amp; Lucia
           </p>
           <p
-            className="font-syne text-xs tracking-[0.25em] uppercase"
+            className="font-syne text-[13px] tracking-[0.25em] uppercase"
             style={{ color: OLIVE, opacity: 0.55 }}
           >
             July 29 – August 1, 2027

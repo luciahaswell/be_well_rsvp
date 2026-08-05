@@ -26,11 +26,15 @@ type OffsiteDay = "thursday" | "friday" | "saturday" | "sunday";
 type Transport = "driving-space" | "driving-nospace" | "need-ride" | "unsure" | null;
 type LodgingFlexibility = "firm" | "flexible" | null;
 
+type PartyMember = {
+  firstName: string;
+  lastName: string;
+  attending: boolean;
+};
+
 type FormState = {
-  leaderName: string;
-  attending: "yes" | "no" | null;
   declineNote: string;
-  partyNames: string[];
+  partyMembers: PartyMember[];
   accommodation: Accommodation;
   offsiteDays: OffsiteDay[];
   offsiteFoodPackage: boolean;
@@ -42,7 +46,6 @@ type FormState = {
 
 type Step =
   | "start"
-  | "party"
   | "accom"
   | "transport"
   | "dietary"
@@ -68,14 +71,14 @@ const ACCOM_OPTIONS = [
     label: "On-Site Cabin / Lodge Room",
     description:
       "Private cabin or lodge room on the property for all three nights (Thursday–Sunday), with full access to the grounds and the onsen. If you stay on-site, the venue will reach out directly with coordination and booking links. You don't need to contact Beyul yourself.",
-    priceLine: "Lodging: approx. $500/person. Food package: approx. $250/person (see below for what's covered).",
+    priceLine: "Lodging: approx. $500/person. Food package: approx. $250/person (see below for what's covered). Anyone with their own bed or sleeping space is counted as a full person for lodging pricing.",
   },
   {
     value: "camping" as const,
     label: "On-Site Camping",
     description:
       "Pitch a tent on the property for all three nights (Thursday–Sunday). No RVs or campers allowed on-site. Includes access to on-site showers and restrooms, plus the same full access to common spaces and the onsen. If you stay on-site, the venue will reach out directly with coordination links. You don't need to contact Beyul yourself.",
-    priceLine: "Lodging: approx. $50/person. Food package: approx. $250/person (see below for what's covered).",
+    priceLine: "Lodging: approx. $50/person. Food package: approx. $250/person (see below for what's covered). Anyone with their own bed or sleeping space is counted as a full person for lodging pricing.",
   },
   {
     value: "offsite" as const,
@@ -115,7 +118,6 @@ const TRANSPORT_OPTIONS = [
 // ── Step indicator ────────────────────────────────────────────────────────────
 
 const YES_STEPS: { id: Step; label: string }[] = [
-  { id: "party",     label: "Your Party" },
   { id: "accom",     label: "Stay" },
   { id: "transport", label: "Getting There" },
   { id: "dietary",   label: "Dietary" },
@@ -153,7 +155,7 @@ function StepIndicator({ current }: { current: Step }) {
 function FormLabel({ children }: { children: React.ReactNode }) {
   return (
     <p
-      className="font-syne text-[11px] tracking-[0.22em] uppercase mb-1"
+      className="font-syne text-[13px] tracking-[0.22em] uppercase mb-1"
       style={{ color: OLIVE, opacity: 0.65 }}
     >
       {children}
@@ -204,7 +206,7 @@ function NextButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="w-full font-syne text-xs tracking-[0.2em] uppercase py-4 transition-opacity disabled:opacity-40"
+      className="w-full font-syne text-[13px] tracking-[0.2em] uppercase py-4 transition-opacity disabled:opacity-40"
       style={{ backgroundColor: BURGUNDY, color: MAUVE }}
     >
       {children}
@@ -255,53 +257,118 @@ function OptionCard({
 function StepStart({
   state,
   update,
-  onYes,
-  onNo,
+  onContinue,
 }: {
   state: FormState;
   update: (patch: Partial<FormState>) => void;
-  onYes: () => void;
-  onNo: () => void;
+  onContinue: () => void;
 }) {
-  const valid =
-    state.leaderName.trim() !== "" &&
-    state.attending !== null;
+  const setMember = (idx: number, patch: Partial<PartyMember>) => {
+    const next = [...state.partyMembers];
+    next[idx] = { ...next[idx], ...patch };
+    update({ partyMembers: next });
+  };
+
+  const addGuest = () =>
+    update({
+      partyMembers: [...state.partyMembers, { firstName: "", lastName: "", attending: true }],
+    });
+
+  const removeGuest = (idx: number) => {
+    update({ partyMembers: state.partyMembers.filter((_, i) => i !== idx) });
+  };
+
+  const allFilled = state.partyMembers.every(
+    (m) => m.firstName.trim() !== "" && m.lastName.trim() !== ""
+  );
 
   return (
     <div className="flex flex-col gap-6">
-      <FormInput
-        label="Your name"
-        type="text"
-        placeholder="Full name"
-        value={state.leaderName}
-        onChange={(e) => update({ leaderName: e.target.value })}
-        autoComplete="name"
-      />
-
       <div>
-        <FormLabel>Will your party be joining us at Beyul?</FormLabel>
-        <div className="flex flex-col gap-2 mt-2">
-          {[
-            { value: "yes" as const, label: "Yes, we'll be there!" },
-            { value: "no" as const,  label: "Sorry, we can't make it" },
-          ].map((opt) => (
-            <OptionCard
-              key={opt.value}
-              selected={state.attending === opt.value}
-              onClick={() => update({ attending: opt.value })}
-            >
-              <span className="font-body text-sm" style={{ color: OLIVE }}>
-                {opt.label}
-              </span>
-            </OptionCard>
-          ))}
-        </div>
+        <h2
+          className="font-heading mb-1"
+          style={{ color: BURGUNDY, fontSize: "clamp(1.4rem,5vw,1.9rem)", fontWeight: 700 }}
+        >
+          Who&apos;s in your party?
+        </h2>
+        <p className="font-body text-sm" style={{ color: OLIVE, opacity: 0.65 }}>
+          Add everyone in your group and check off who&apos;ll actually be joining — it&apos;s okay if it&apos;s a mix.
+        </p>
       </div>
 
-      <NextButton
-        onClick={state.attending === "yes" ? onYes : onNo}
-        disabled={!valid}
-      />
+      <div className="flex flex-col gap-3">
+        {state.partyMembers.map((member, idx) => (
+          <div
+            key={idx}
+            className="rounded-xl px-4 py-4"
+            style={{
+              backgroundColor: "rgba(255,255,255,0.15)",
+              border: "1px solid rgba(255,255,255,0.3)",
+            }}
+          >
+            <div className="flex items-start gap-2">
+              <div className="flex-1 flex gap-2">
+                <div className="flex-1">
+                  <FormInput
+                    label="First name"
+                    type="text"
+                    placeholder="First name"
+                    value={member.firstName}
+                    onChange={(e) => setMember(idx, { firstName: e.target.value })}
+                    autoComplete={idx === 0 ? "given-name" : "off"}
+                  />
+                </div>
+                <div className="flex-1">
+                  <FormInput
+                    label="Last name"
+                    type="text"
+                    placeholder="Last name"
+                    value={member.lastName}
+                    onChange={(e) => setMember(idx, { lastName: e.target.value })}
+                    autoComplete={idx === 0 ? "family-name" : "off"}
+                  />
+                </div>
+              </div>
+              {idx > 0 && (
+                <button
+                  type="button"
+                  onClick={() => removeGuest(idx)}
+                  className="mt-5 flex-shrink-0 rounded-full p-1 transition-opacity hover:opacity-70"
+                  style={{ backgroundColor: "rgba(89,30,42,0.15)", color: BURGUNDY }}
+                  aria-label="Remove guest"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+
+            <label className="flex items-center gap-3 mt-3 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={member.attending}
+                onChange={() => setMember(idx, { attending: !member.attending })}
+                className="w-4 h-4 rounded flex-shrink-0"
+                style={{ accentColor: BURGUNDY }}
+              />
+              <span className="font-body text-sm" style={{ color: OLIVE, opacity: 0.85 }}>
+                {member.attending ? "Will be joining us" : "Won't be able to make it"}
+              </span>
+            </label>
+          </div>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        onClick={addGuest}
+        className="flex items-center gap-2 font-body text-sm transition-opacity hover:opacity-70"
+        style={{ color: BURGUNDY }}
+      >
+        <Plus size={15} />
+        Add another guest
+      </button>
+
+      <NextButton onClick={onContinue} disabled={!allFilled} />
     </div>
   );
 }
@@ -356,90 +423,6 @@ function StepDecline({
       <NextButton onClick={onSubmit} disabled={submitting}>
         {submitting ? "Sending..." : "Submit"}
       </NextButton>
-    </div>
-  );
-}
-
-function StepParty({
-  state,
-  update,
-  onNext,
-  onBack,
-}: {
-  state: FormState;
-  update: (patch: Partial<FormState>) => void;
-  onNext: () => void;
-  onBack: () => void;
-}) {
-  const setName = (idx: number, val: string) => {
-    const next = [...state.partyNames];
-    next[idx] = val;
-    update({ partyNames: next });
-  };
-
-  const addGuest = () => update({ partyNames: [...state.partyNames, ""] });
-
-  const removeGuest = (idx: number) => {
-    update({ partyNames: state.partyNames.filter((_, i) => i !== idx) });
-  };
-
-  const allFilled = state.partyNames.every((n) => n.trim() !== "");
-
-  return (
-    <div className="flex flex-col gap-6">
-      <BackButton onClick={onBack} />
-      <StepIndicator current="party" />
-
-      <div>
-        <h2
-          className="font-heading mb-1"
-          style={{ color: BURGUNDY, fontSize: "clamp(1.4rem,5vw,1.9rem)", fontWeight: 700 }}
-        >
-          Who&apos;s in your party?
-        </h2>
-        <p className="font-body text-sm" style={{ color: OLIVE, opacity: 0.65 }}>
-          We&apos;ll ask about dietary needs for each person below.
-        </p>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        {state.partyNames.map((name, idx) => (
-          <div key={idx} className="flex items-center gap-2">
-            <div className="flex-1">
-              <FormInput
-                label={idx === 0 ? "Your name" : `Guest ${idx}`}
-                type="text"
-                placeholder="Full name"
-                value={name}
-                onChange={(e) => setName(idx, e.target.value)}
-              />
-            </div>
-            {idx > 0 && (
-              <button
-                type="button"
-                onClick={() => removeGuest(idx)}
-                className="mt-5 flex-shrink-0 rounded-full p-1 transition-opacity hover:opacity-70"
-                style={{ backgroundColor: "rgba(89,30,42,0.15)", color: BURGUNDY }}
-                aria-label="Remove guest"
-              >
-                <X size={14} />
-              </button>
-            )}
-          </div>
-        ))}
-      </div>
-
-      <button
-        type="button"
-        onClick={addGuest}
-        className="flex items-center gap-2 font-body text-sm transition-opacity hover:opacity-70"
-        style={{ color: BURGUNDY }}
-      >
-        <Plus size={15} />
-        Add another guest
-      </button>
-
-      <NextButton onClick={onNext} disabled={!allFilled} />
     </div>
   );
 }
@@ -512,7 +495,7 @@ function StepAccom({
             Food package included
           </p>
           <p className="font-body text-xs leading-relaxed" style={{ color: OLIVE, opacity: 0.75 }}>
-            Covers Friday breakfast and lunch, Saturday breakfast, lunch, and dinner, and Sunday breakfast. Babies under 2 eat free, and kids ages 3-9 are half off the food package portion. Anyone with their own bed or sleeping space is counted as a full person for lodging pricing.
+            Covers Friday breakfast and lunch, Saturday breakfast, lunch, and dinner, and Sunday breakfast. Babies under 2 eat free, and kids ages 3-9 are half off the food package portion.
           </p>
         </div>
       )}
@@ -547,7 +530,7 @@ function StepAccom({
                 className="font-heading text-sm font-semibold mb-1"
                 style={{ color: BURGUNDY }}
               >
-                Add the food package: $250 per person
+                Add the food package: approx. $250 per person
               </p>
               <p className="font-body text-xs leading-relaxed" style={{ color: OLIVE, opacity: 0.75 }}>
                 Covers Friday breakfast and lunch, Saturday breakfast, lunch, and dinner, and Sunday breakfast. Babies under 2 eat free, and kids ages 3-9 are half off. Want to join us for any group meal? You'll need to add this. Individual meals aren't available on their own.
@@ -744,7 +727,10 @@ function StepDietary({
   onNext: () => void;
   onBack: () => void;
 }) {
-  const syncedDietary: GuestDietary[] = state.partyNames.map((name) => {
+  const attendingMembers = state.partyMembers.filter((m) => m.attending);
+
+  const syncedDietary: GuestDietary[] = attendingMembers.map((m) => {
+    const name = `${m.firstName} ${m.lastName}`.trim();
     const existing = state.dietary.find((d) => d.name === name);
     return existing ?? { name, restrictions: [], otherText: "" };
   });
@@ -770,7 +756,7 @@ function StepDietary({
           Dietary needs
         </h2>
         <p className="font-body text-sm" style={{ color: OLIVE, opacity: 0.65 }}>
-          Select all that apply for each member of your party.
+          Select all that apply for each member of your party who&apos;ll be joining.
         </p>
       </div>
 
@@ -820,7 +806,7 @@ function ReviewRow({ label, value }: { label: string; value: string }) {
       style={{ borderBottom: "1px solid rgba(89,30,42,0.12)" }}
     >
       <p
-        className="font-syne text-[10px] tracking-[0.2em] uppercase"
+        className="font-syne text-[11px] tracking-[0.2em] uppercase"
         style={{ color: OLIVE, opacity: 0.5 }}
       >
         {label}
@@ -862,11 +848,24 @@ function StepReview({
           border: "1px solid rgba(255,255,255,0.3)",
         }}
       >
-        <ReviewRow label="Name" value={state.leaderName} />
         <ReviewRow
-          label="Party"
-          value={state.partyNames.join(", ")}
+          label="Party — joining"
+          value={
+            state.partyMembers
+              .filter((m) => m.attending)
+              .map((m) => `${m.firstName} ${m.lastName}`.trim())
+              .join(", ") || "None"
+          }
         />
+        {state.partyMembers.some((m) => !m.attending) && (
+          <ReviewRow
+            label="Party — not joining"
+            value={state.partyMembers
+              .filter((m) => !m.attending)
+              .map((m) => `${m.firstName} ${m.lastName}`.trim())
+              .join(", ")}
+          />
+        )}
         <ReviewRow label="Accommodation" value={accomLabel(state.accommodation)} />
         {state.accommodation === "offsite" && (
           <ReviewRow
@@ -877,7 +876,7 @@ function StepReview({
         {state.accommodation === "offsite" && (
           <ReviewRow
             label="Food package"
-            value={state.offsiteFoodPackage ? "Added ($250/person)" : "Not added"}
+            value={state.offsiteFoodPackage ? "Added (approx. $250/person)" : "Not added"}
           />
         )}
         <ReviewRow
@@ -902,21 +901,26 @@ function StepReview({
 
 // ── Thank-you states ──────────────────────────────────────────────────────────
 
-function ThankyouAttending({ name }: { name: string }) {
-  const first = name.split(" ")[0];
+function joinNames(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? "";
+  if (names.length === 2) return `${names[0]} & ${names[1]}`;
+  return `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]}`;
+}
+
+function ThankyouAttending({ names }: { names: string[] }) {
   return (
     <div className="text-center flex flex-col gap-4 py-4">
       <p
         className="font-display text-5xl"
         style={{ color: BURGUNDY }}
       >
-        {first}!
+        {joinNames(names)}!
       </p>
       <h2
         className="font-heading"
         style={{ color: BURGUNDY, fontSize: "clamp(1.4rem,5vw,1.9rem)", fontWeight: 700 }}
       >
-        You&apos;re on the list.
+        You&apos;re {names.length > 1 ? "all " : ""}on the list.
       </h2>
       <p className="font-body text-sm leading-relaxed" style={{ color: OLIVE, opacity: 0.75 }}>
         We&apos;re so excited to celebrate with you at Beyul. We&apos;ll be in touch with
@@ -948,10 +952,8 @@ function ThankyouDecline() {
 // ── Main form component ───────────────────────────────────────────────────────
 
 const INITIAL_STATE: FormState = {
-  leaderName: "",
-  attending: null,
   declineNote: "",
-  partyNames: [""],
+  partyMembers: [{ firstName: "", lastName: "", attending: true }],
   accommodation: null,
   offsiteDays: [],
   offsiteFoodPackage: false,
@@ -980,7 +982,8 @@ export default function RsvpForm() {
         body: JSON.stringify(payload),
       });
       if (!res.ok) throw new Error("Submission failed");
-      setStep(payload.attending === "yes" ? "thankyou" : "declined");
+      const anyAttending = payload.partyMembers.some((m) => m.attending);
+      setStep(anyAttending ? "thankyou" : "declined");
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
@@ -988,13 +991,10 @@ export default function RsvpForm() {
     }
   };
 
-  // Sync leader name into partyNames[0] when moving from start → party
-  const handleStartYes = () => {
-    update({ partyNames: [state.leaderName] });
-    setStep("party");
+  const handleStartContinue = () => {
+    const anyAttending = state.partyMembers.some((m) => m.attending);
+    setStep(anyAttending ? "accom" : "decline");
   };
-
-  const handleStartNo = () => setStep("decline");
 
   return (
     <div className="w-full max-w-md mx-auto">
@@ -1011,8 +1011,7 @@ export default function RsvpForm() {
         <StepStart
           state={state}
           update={update}
-          onYes={handleStartYes}
-          onNo={handleStartNo}
+          onContinue={handleStartContinue}
         />
       )}
 
@@ -1026,21 +1025,12 @@ export default function RsvpForm() {
         />
       )}
 
-      {step === "party" && (
-        <StepParty
-          state={state}
-          update={update}
-          onNext={() => setStep("accom")}
-          onBack={() => setStep("start")}
-        />
-      )}
-
       {step === "accom" && (
         <StepAccom
           state={state}
           update={update}
           onNext={() => setStep("transport")}
-          onBack={() => setStep("party")}
+          onBack={() => setStep("start")}
         />
       )}
 
@@ -1071,7 +1061,11 @@ export default function RsvpForm() {
         />
       )}
 
-      {step === "thankyou" && <ThankyouAttending name={state.leaderName} />}
+      {step === "thankyou" && (
+        <ThankyouAttending
+          names={state.partyMembers.filter((m) => m.attending).map((m) => m.firstName)}
+        />
+      )}
       {step === "declined" && <ThankyouDecline />}
     </div>
   );
