@@ -84,7 +84,7 @@ const ACCOM_OPTIONS = [
     value: "offsite" as const,
     label: "Off-Site / Day Guest",
     description:
-      "Stay nearby (hotel, Airbnb, or with family/friends) and join us for the wedding events. The closest hotels are in Basalt, a minimum 45-minute drive. Guests staying off-site aren't permitted to drive themselves to and from the property. A shuttle service will run between hotels and the venue instead. If you choose this option, we'll reach out with hotel recommendations and shuttle details.",
+      "Stay nearby (hotel, Airbnb, or with family/friends) and join us for the wedding events. The closest hotels are in Basalt, a minimum 45-minute drive. Guests staying off-site aren't permitted to drive themselves to and from the property — this is a county law that Beyul is required to enforce. A shuttle service will run between hotels and the venue instead. If you choose this option, we'll reach out with hotel recommendations and shuttle details.",
     priceLine: "Lodging: booked and paid for on your own. Food package: optional add-on, see below.",
   },
 ];
