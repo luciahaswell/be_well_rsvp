@@ -591,7 +591,7 @@ function StepTransport({
           Getting there
         </h2>
         <p className="font-body text-sm leading-relaxed" style={{ color: OLIVE, opacity: 0.65 }}>
-          Beyul is remote. Denver Airport is about a 4-hour drive. We&apos;re working to set up carpools so no one has to rent a car they won&apos;t need all weekend.
+          Beyul is remote. Denver Airport is about a 4-hour drive. We&apos;re working to set up carpools so no one has to rent a car they won&apos;t need all weekend. We&apos;ll reach out in a few months to help coordinate rides to and from the airport and venue.
         </p>
       </div>
 
