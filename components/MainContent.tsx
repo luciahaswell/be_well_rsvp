@@ -201,8 +201,7 @@ export default function MainContent() {
             from Denver — but we&apos;re organizing carpools, so you won&apos;t need to rent
             a car for the weekend. Space is genuinely limited and guests book their
             stay directly with the venue. The venue will reach out to you when it&apos;s time
-            to book — no need to reach out to them. Please respond by{" "}
-            <strong>October 31, 2026</strong> so we can finalize rooming and catering.
+            to book — no need to reach out to them.
           </p>
           <RsvpForm />
         </div>
